@@ -136,6 +136,12 @@ cd /tmp && wget -O install_passwall2.sh https://raw.githubusercontent.com/frenzy
 cd /tmp && wget -O update_passwall2.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/update_passwall2_universal.sh && chmod +x update_passwall2.sh && sh update_passwall2.sh
 ```
 
+Мод для интерфейса Passwall2
+
+```
+cd /tmp && wget -O install_passwall2_mod.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_passwall2_mod.sh && chmod +x install_passwall2_mod.sh && sh install_passwall2_mod.sh
+```
+
 ---
 
 # Планируемые возможности
