@@ -1,34 +1,20 @@
 #!/bin/sh
+# Backward-compatible entry point for existing installation links.
 set -eu
-
-REPO_RAW="https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main"
-ASSET_PATH="assets/vpn-switch/10-vpn-switch"
-
-DST_DIR="/etc/hotplug.d/button"
-DST_FILE="10-vpn-switch"
-DST="$DST_DIR/$DST_FILE"
-
-TMP="/tmp/openwrt-scripts-vpn-switch"
-
-log() { echo "[vpn-switch] $*"; }
-die() { echo "[vpn-switch][ERROR] $*" >&2; exit 1; }
-
-# --- main ---
-
-mkdir -p "$TMP"
-mkdir -p "$DST_DIR"
-
-log "Downloading: $ASSET_PATH"
-wget -q -O "$TMP/$DST_FILE" "$REPO_RAW/$ASSET_PATH" || die "Download failed"
-
-if [ -f "$DST" ]; then
-  TS="$(date +%Y%m%d-%H%M%S)"
-  cp -f "$DST" "$DST.bak.$TS"
-  log "Backup: $DST.bak.$TS"
+[ "$#" -eq 0 ] || { echo "Usage: sh install_vpn_switch.sh" >&2; exit 1; }
+here=$(dirname "$0")
+if [ -f "$here/install_switch_manager.sh" ]; then
+    exec sh "$here/install_switch_manager.sh"
 fi
-
-cp -f "$TMP/$DST_FILE" "$DST"
-chmod 0755 "$DST"
-
-log "Installed: $DST"
-log "Tip: logread | grep vpn-switch"
+work=$(mktemp -d /tmp/switch-manager-wrapper.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+url=https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_switch_manager.sh
+if command -v wget >/dev/null 2>&1; then
+    wget -q -O "$work/install.sh" "$url"
+elif command -v uclient-fetch >/dev/null 2>&1; then
+    uclient-fetch -q -O "$work/install.sh" "$url"
+else
+    curl -fLsS --proto '=https' --proto-redir '=https' -o "$work/install.sh" "$url"
+fi
+sh "$work/install.sh"

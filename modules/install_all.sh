@@ -14,12 +14,15 @@
 #   - Argon theme
 #   - Argon Russian translation from frenzydrive/openwrt-scripts
 #   - custom LuCI title patch
+#   - Switch Manager (supported TR3000 v1 boards)
 #
 # Usage:
 #   sh install_all.sh
 #   sh install_all.sh --passwall-only
 #   sh install_all.sh --argon-only
 #   sh install_all.sh --no-mods
+#   sh install_all.sh --switch-only
+#   sh install_all.sh --no-switch
 
 set +e
 
@@ -55,6 +58,10 @@ TIMEZONE_VALUE="MSK-3"
 INSTALL_PASSWALL=1
 INSTALL_ARGON=1
 INSTALL_MODS=1
+INSTALL_SWITCH=1
+ONLY_MODE=
+NO_SWITCH=0
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # =========================
 # Pretty output
@@ -89,13 +96,12 @@ die() {
 
 for arg in "$@"; do
 	case "$arg" in
-		--passwall-only)
-			INSTALL_PASSWALL=1
-			INSTALL_ARGON=0
+		--passwall-only|--argon-only|--switch-only)
+			[ -z "$ONLY_MODE" ] || [ "$ONLY_MODE" = "$arg" ] || die "Only one --*-only option may be used"
+			ONLY_MODE="$arg"
 			;;
-		--argon-only)
-			INSTALL_PASSWALL=0
-			INSTALL_ARGON=1
+		--no-switch)
+			NO_SWITCH=1
 			;;
 		--no-mods)
 			INSTALL_MODS=0
@@ -107,11 +113,15 @@ Usage:
   sh $0 --passwall-only
   sh $0 --argon-only
   sh $0 --no-mods
+  sh $0 --switch-only
+  sh $0 --no-switch
 
 Options:
   --passwall-only   Install/configure only PassWall2
   --argon-only      Install/configure only Argon
   --no-mods         Do not install custom PassWall2 UI mod.zip
+  --switch-only     Install Switch Manager only, without common system changes
+  --no-switch       Skip Switch Manager in the full installation
 EOF
 			exit 0
 			;;
@@ -120,6 +130,15 @@ EOF
 			;;
 	esac
 done
+
+case "$ONLY_MODE" in
+	--passwall-only) INSTALL_ARGON=0; INSTALL_SWITCH=0 ;;
+	--argon-only) INSTALL_PASSWALL=0; INSTALL_SWITCH=0 ;;
+	--switch-only)
+		[ "$NO_SWITCH" = 0 ] || die "--switch-only conflicts with --no-switch"
+		INSTALL_PASSWALL=0; INSTALL_ARGON=0 ;;
+esac
+[ "$NO_SWITCH" = 0 ] || INSTALL_SWITCH=0
 
 # =========================
 # Basic helpers
@@ -854,11 +873,50 @@ install_argon_all() {
 }
 
 # =========================
+# Switch Manager
+# =========================
+
+install_switch_manager() (
+	board="$(cat /tmp/sysinfo/board_name 2>/dev/null)"
+	case "$board" in
+		cudy,tr3000-v1|cudy,tr3000-v1-ubootmod) ;;
+		*)
+			[ "$ONLY_MODE" != "--switch-only" ] || die "Switch Manager does not support this board: ${board:-unknown}"
+			log "Skipping Switch Manager on ${board:-unknown}"
+			exit 0
+			;;
+	esac
+	log "========== Switch Manager install start =========="
+	if [ -f "$SCRIPT_DIR/install_switch_manager.sh" ]; then
+		sh "$SCRIPT_DIR/install_switch_manager.sh" || die "Switch Manager installation failed"
+	else
+		work="$(mktemp -d /tmp/switch-manager-module.XXXXXX)" || die "Cannot create temp directory"
+		trap 'rm -rf "$work"' EXIT
+		trap 'exit 1' HUP INT TERM
+		# Check the downloader exit status before executing the script.
+		if command_exists wget; then
+			wget -q -O "$work/install.sh" "$RAW_REPO/modules/install_switch_manager.sh" || die "Module download failed"
+		elif command_exists uclient-fetch; then
+			uclient-fetch -q -O "$work/install.sh" "$RAW_REPO/modules/install_switch_manager.sh" || die "Module download failed"
+		else
+			die "Neither wget nor uclient-fetch found"
+		fi
+		[ -s "$work/install.sh" ] || die "Empty Switch Manager module"
+		sh "$work/install.sh" || die "Switch Manager installation failed"
+	fi
+	log "========== Switch Manager install done =========="
+)
+
+# =========================
 # Main
 # =========================
 
 main() {
 	need_root
+	if [ "$ONLY_MODE" = "--switch-only" ]; then
+		install_switch_manager || die "Switch Manager installation failed"
+		return 0
+	fi
 	detect_openwrt
 	detect_pkg_manager
 
@@ -872,6 +930,10 @@ main() {
 
 	if [ "$INSTALL_ARGON" = "1" ]; then
 		install_argon_all
+	fi
+
+	if [ "$INSTALL_SWITCH" = "1" ]; then
+		install_switch_manager || die "Switch Manager installation failed"
 	fi
 
 	echo

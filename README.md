@@ -49,20 +49,38 @@
 
 ---
 
-## Поддержка бокового переключателя на роутерах Cudy TR3000
- 
-Добавляет поддержку **бокового аппаратного переключателя на роутерах Cudy TR3000**.
+## Switch Manager для Cudy TR3000
 
-Переключатель можно использовать для включения и выключения VPN-маршрутизации через Passwall2.
+[LuCI Switch Manager](https://github.com/frenzydrive/luci-app-switch-manager)
+управляет боковым переключателем через веб-интерфейс **Система → Switch Manager**.
 
-Поведение:
+- Динамический список установленных приложений и VPN-интерфейсов.
+- Действия ON/OFF, синхронизация при загрузке, инверсия и LED-индикация.
+- Статусы выбранных целей и журнал последних событий.
 
-Switch position | Action
----|---
-ON | Включает Passwall2 и запускает сервис
-OFF | Выключает Passwall2 и останавливает сервис
+Установщик выбирает пакет из [последнего релиза](https://github.com/frenzydrive/luci-app-switch-manager/releases/latest)
+и проверяет SHA256. Поддерживаемые модели — Cudy TR3000 v1 и v1 U-Boot mod
+(`cudy,tr3000-v1`, `cudy,tr3000-v1-ubootmod`), архитектура aarch64_cortex-a53.
+Для стабильной OpenWrt 24.10 используется IPK/opkg, для 25.12 — APK/apk.
+В релизе v0.2.0 пакеты собраны для 24.10.5 и 25.12.7 соответственно.
+Другие ветки и модели установщик не поддерживает автоматически.
 
-Также используется светодиод питания роутера как индикатор состояния VPN.
+PassWall2 для отдельной установки Switch Manager не требуется.
+Установка не запускает и не останавливает выбранный VPN-клиент.
+После установки выбери нужную цель и действия в LuCI, затем нажми «Сохранить и применить».
+При новой установке действия выключены. При обновлении сохраняется UCI-конфигурация.
+
+**Переход со старого обработчика.** Работай через локальное LAN-подключение
+и не перемещай переключатель во время установки. После успешной установки
+файлы `/etc/hotplug.d/button/10-vpn-switch*` (включая резервные копии)
+переносятся в отдельную папку `/etc/openwrt-scripts/switch-manager-backups/migration.*`.
+Её точный путь выводится в терминале. Старое поведение PassWall2 не назначается
+автоматически. Другие привязки BTN_0 не удаляются, обнаруженный конфликт останавливает миграцию.
+
+Для отката сначала отключи действия Switch Manager в LuCI и примени настройки.
+При необходимости восстанови один исходный обработчик из резервной папки в
+`/etc/hotplug.d/button/`, не возвращай туда файлы `.bak.*`.
+Не включай два обработчика одновременно.
 
 ---
 
@@ -102,6 +120,21 @@ cd /tmp && wget -O extroot.sh https://raw.githubusercontent.com/frenzydrive/open
 cd /tmp && wget -O install_all.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_all.sh && chmod +x install_all.sh && sh install_all.sh
 ```
 
+Опции общего установщика (после загрузки `install_all.sh`)
+
+```sh
+sh install_all.sh --switch-only
+sh install_all.sh --no-switch
+sh install_all.sh --passwall-only
+sh install_all.sh --argon-only
+```
+
+`--switch-only` устанавливает только Switch Manager, без изменения DNS,
+часового пояса, темы и PassWall2. Без параметров Switch Manager добавляется
+на поддерживаемых моделях. `--no-switch` пропускает этот модуль.
+Существующие параметры `--passwall-only`, `--argon-only` и `--no-mods` сохранены.
+Старая ссылка `modules/install_vpn_switch.sh` перенаправляет на новый установщик.
+
 установка темы Argon
 
 ```
@@ -118,10 +151,10 @@ cd /tmp && wget -qO- https://raw.githubusercontent.com/ChesterGoodiny/luci-theme
 cd /tmp && wget -qO- https://raw.githubusercontent.com/ChesterGoodiny/luci-theme-proton2025/main/install.sh | WITH_DASHBOARD=1 sh
 ```
 
-установка поддержки бокового переключателя (только для Cudy TR3000)
+Установка и обновление Switch Manager (Cudy TR3000 v1)
 
 ```
-cd /tmp && wget -O install_vpn_switch.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_vpn_switch.sh && chmod +x install_vpn_switch.sh && sh install_vpn_switch.sh
+cd /tmp && wget -O install_switch_manager.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_switch_manager.sh && chmod +x install_switch_manager.sh && sh install_switch_manager.sh
 ```
 
 установка Passwall2
@@ -241,20 +274,39 @@ Automatically installs and configures **PassWall2** for OpenWrt.
 
 ---
 
-## Cudy Router Hardware Switch Integration
+## Switch Manager for Cudy TR3000
 
-Adds support for the **side hardware switch on Cudy TR3000**.
+[LuCI Switch Manager](https://github.com/frenzydrive/luci-app-switch-manager)
+configures the side switch in **System → Switch Manager**.
 
-The switch can be used to toggle VPN routing via Passwall2.
+- Dynamic discovery of installed applications and VPN interfaces.
+- ON/OFF actions, boot synchronization, inversion and LED presets.
+- Selected target status and recent event history.
 
-Behavior:
+The installer selects a package from the [latest release](https://github.com/frenzydrive/luci-app-switch-manager/releases/latest)
+and checks its SHA256 digest. Supported boards are Cudy TR3000 v1 and v1 U-Boot mod
+(`cudy,tr3000-v1`, `cudy,tr3000-v1-ubootmod`), architecture aarch64_cortex-a53.
+Stable OpenWrt 24.10 uses IPK/opkg and 25.12 uses APK/apk. Release v0.2.0
+was built for 24.10.5 and 25.12.7 respectively. Other branches and boards
+are outside the automatic installer's compatibility range.
 
-Switch position | Action
----|---
-ON | Enables Passwall2 and starts the service
-OFF | Disables Passwall2 and stops the service
+Standalone Switch Manager installation does not require PassWall2.
+Installation does not start or stop the chosen VPN client. Open LuCI,
+select a target and actions, then click Save & Apply.
+Fresh installations use monitor mode. Upgrades preserve existing UCI settings.
 
-The router power LED is also used as a visual indicator of VPN state.
+**Legacy migration.** Use a local LAN connection and leave the switch untouched
+during installation. After the new package is installed successfully,
+`/etc/hotplug.d/button/10-vpn-switch*` files, including old backup copies,
+are moved to `/etc/openwrt-scripts/switch-manager-backups/migration.*`.
+The exact directory is printed. The old PassWall2 binding is not assigned
+automatically. Other BTN_0 bindings are left untouched and detected conflicts
+stop migration.
+
+To revert, first disable Switch Manager actions in LuCI and apply the settings.
+If needed, restore one original handler to `/etc/hotplug.d/button/` from the
+backup directory. Never restore `.bak.*` files to the active directory or run
+both handlers together.
 
 ---
 
@@ -288,6 +340,27 @@ Expanding the router's internal memory using a USB flash drive
 cd /tmp && wget -O extroot.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/extroot.sh && chmod +x extroot.sh && sh extroot.sh
 ```
 
+Full installer
+
+```sh
+cd /tmp && wget -O install_all.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_all.sh && sh install_all.sh
+```
+
+Available options (after downloading the script)
+
+```sh
+sh install_all.sh --switch-only
+sh install_all.sh --no-switch
+sh install_all.sh --passwall-only
+sh install_all.sh --argon-only
+```
+
+`--switch-only` installs Switch Manager alone, without changing DNS, timezone,
+theme or PassWall2. A normal run adds Switch Manager on supported boards.
+`--no-switch` skips this module. Existing `--passwall-only`, `--argon-only`
+and `--no-mods` options remain available.
+The old `modules/install_vpn_switch.sh` entry point forwards to the new installer.
+
 Install Argon theme
 
 ```
@@ -304,22 +377,22 @@ Install Proton2026 Theme with dashboard widgets
 cd /tmp && wget -qO- https://raw.githubusercontent.com/ChesterGoodiny/luci-theme-proton2025/main/install.sh | WITH_DASHBOARD=1 sh
 ```
 
-Setting up side switch support (Cudy TR3000 only)
+Install or update Switch Manager (Cudy TR3000 v1)
 
 ```
-cd /tmp && wget -O install_vpn_switch.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_vpn_switch.sh && chmod +x install_vpn_switch.sh && sh install_vpn_switch.sh
+cd /tmp && wget -O install_switch_manager.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_switch_manager.sh && chmod +x install_switch_manager.sh && sh install_switch_manager.sh
 ```
 
 Install Passwall2
 
 ```
-cd /tmp && wget -O install_vpn_switch.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_passwall2.sh && chmod +x install_passwall2.sh && sh install_passwall2.sh
+cd /tmp && wget -O install_passwall2.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/install_passwall2.sh && chmod +x install_passwall2.sh && sh install_passwall2.sh
 ```
 
 Update Passwall2
 
 ```
-cd /tmp && wget -O install_vpn_switch.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/update_passwall2.sh && chmod +x update_passwall2.sh && sh update_passwall2.sh
+cd /tmp && wget -O update_passwall2.sh https://raw.githubusercontent.com/frenzydrive/openwrt-scripts/main/modules/update_passwall2.sh && chmod +x update_passwall2.sh && sh update_passwall2.sh
 ```
 
 ---
@@ -369,3 +442,14 @@ Other routers may work but are not guaranteed.
 # License
 
 MIT License
+
+---
+
+## Installer tests / Проверка установщика
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Tests use a temporary filesystem and simulated package managers, downloads,
+and UCI. They do not modify the host network or install real packages.
