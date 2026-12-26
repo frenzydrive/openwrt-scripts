@@ -267,27 +267,7 @@ configures the side switch in **System → Switch Manager**.
 The installer selects a package from the [latest release](https://github.com/frenzydrive/luci-app-switch-manager/releases/latest)
 and checks its SHA256 digest. Supported boards are Cudy TR3000 v1 and v1 U-Boot mod
 (`cudy,tr3000-v1`, `cudy,tr3000-v1-ubootmod`), architecture aarch64_cortex-a53.
-Stable OpenWrt 24.10 uses IPK/opkg and 25.12 uses APK/apk. Release v0.2.0
-was built for 24.10.5 and 25.12.7 respectively. Other branches and boards
-are outside the automatic installer's compatibility range.
-
-Standalone Switch Manager installation does not require PassWall2.
-Installation does not start or stop the chosen VPN client. Open LuCI,
-select a target and actions, then click Save & Apply.
-Fresh installations use monitor mode. Upgrades preserve existing UCI settings.
-
-**Legacy migration.** Use a local LAN connection and leave the switch untouched
-during installation. After the new package is installed successfully,
-`/etc/hotplug.d/button/10-vpn-switch*` files, including old backup copies,
-are moved to `/etc/openwrt-scripts/switch-manager-backups/migration.*`.
-The exact directory is printed. The old PassWall2 binding is not assigned
-automatically. Other BTN_0 bindings are left untouched and detected conflicts
-stop migration.
-
-To revert, first disable Switch Manager actions in LuCI and apply the settings.
-If needed, restore one original handler to `/etc/hotplug.d/button/` from the
-backup directory. Never restore `.bak.*` files to the active directory or run
-both handlers together.
+Stable OpenWrt 24.10 uses IPK/opkg and 25.12 uses APK/apk.
 
 ---
 
